@@ -18,7 +18,7 @@ const Stream = () => {
   const { code } = useParams(); 
   const { user } = useContext(UserContext);
   const location = useLocation();
-
+   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
   // const { name, url, roomCode: initialCode, isHost } = location.state || {};
@@ -143,6 +143,11 @@ useEffect(() => {
       const res = await fetch(`${import.meta.env.API_URL}/exit`, {
         method: "POST",
         credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+    "Authorization": `Bearer ${token}`,  
+          
+  },
       });
       if (res.ok) navigate("/welcome");
       else console.error("Failed to exit room");
