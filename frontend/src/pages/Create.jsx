@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 
 import { isValidYoutubeURL,extractYoutubeVideoID } from '../components/youtube/YoutubeUtils';
 
-const API_URL = import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.API_URL
 
 
 const Create = () => {
@@ -18,6 +18,7 @@ const Create = () => {
 
   const handleStart = async () => {
 
+    if (!partyName.trim()) return toast.error('Please enter a party name');
     if(!videoUrl) return toast.error('Please enter a video URL ');
 
     try {
@@ -28,7 +29,7 @@ const Create = () => {
         },
         credentials:'include',
         body:JSON.stringify({
-          name:partyName,
+          name:partyName.trim(),
           url:videoUrl,
         }),
        
@@ -49,7 +50,7 @@ const Create = () => {
           
         })
       }else{
-        toast.error('failed to create');
+        toast.error(data.error || data.message || 'Failed to create the watch party');
       }
     }catch(err){
       console.error(err);

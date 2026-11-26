@@ -24,7 +24,7 @@ export default function Register() {
     const { name, email, password } = data;
     try {
       // Axios call
-      const { data: resData } = await axios.post(`${import.meta.env.VITE_API_URL}/register`, {
+      const { data: resData } = await axios.post(`${import.meta.env.API_URL}/register`, {
         name,
         email,
         password

@@ -17,7 +17,7 @@ import JoinRoom from './pages/JoinRoom';
 
 
 
-axios.defaults.baseURL = import.meta.env.VITE_API_URL
+axios.defaults.baseURL = import.meta.env.API_URL
 axios.defaults.withCredentials = true;
 
 
@@ -37,7 +37,11 @@ const App = () => {
       <Route path='/' element={<Home />} />
       <Route path='/login' element={<Login />} />
       <Route path='/register' element={<Register />}/>
-       <Route path='/join-room' element={<JoinRoom />}/>
+       <Route path='/join-room' element={
+        <ProtectedRoute>
+          <JoinRoom />
+        </ProtectedRoute>
+       }/>
        
       <Route path='/space' element={
         <ProtectedRoute>

@@ -2,7 +2,7 @@ const express = require('express')
 const passport = require('passport');
 require('dotenv').config();
 const cors = require('cors')
-const mongoose = require('mongoose')
+const pool = require('./db')
 const cookieParser = require('cookie-parser')
 const http =require('http')
 const {Server} =require('socket.io')
@@ -10,11 +10,6 @@ const socketHandler =require('./socket/socketHandler')
 
 
 const app = express() ;
-
-mongoose.connect(process.env.MONGO_URI)
-.then(() => console.log('Connected to MongoDB'))
-.catch(err => console.log('MongoDB connection error:', err)
-);
 
 // Middleware
 app.use(express.json())
@@ -58,7 +53,24 @@ const io =new Server(server,{
 socketHandler(io);
 
 
-const port =process.env.PORT||8000;
-server.listen(port, () => {
-  console.log(`Server is running on ${port}`);
-});
+const port =process.env.PORT||8001;
+pool.initializeDatabase()
+  .then(() => {
+    console.log('Connected to PostgreSQL');
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(`Port ${port} is already in use. Stop the other server or set a different PORT in .env.`);
+      } else {
+        console.error('HTTP server error:', err);
+      }
+      process.exitCode = 1;
+      pool.end();
+    });
+    server.listen(port, () => {
+      console.log(`Server is running on ${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error('PostgreSQL connection error:', err);
+    process.exit(1);
+  });

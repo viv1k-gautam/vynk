@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useNavigate, Link } from 'react-router-dom';
 // Icons ke liye react-icons library install karein: npm install react-icons
 import { FiMail, FiLock, FiEye, FiEyeOff, FiArrowRight } from 'react-icons/fi';
 import { RiMovie2Line } from "react-icons/ri"; // Vynk logo ke liye example icon
+import { UserContext } from '../../context/userContext';
 
 function Login() {
   const navigate = useNavigate();
+  const { setUser } = useContext(UserContext);
   const [data, setData] = useState({
     email: "",
     password: ""
@@ -20,7 +22,7 @@ function Login() {
     setLoading(true);
     const { email, password } = data;
     try {
-      const res = await axios.post(`${import.meta.env.VITE_API_URL}/login`, {
+      const res = await axios.post(`${import.meta.env.API_URL}/login`, {
         email,
         password
       });
@@ -28,8 +30,8 @@ function Login() {
         toast.error(res.data.error);
       } else {
         setData({ email: "", password: "" });
+        setUser({ id: res.data.id, name: res.data.name, email: res.data.email });
         toast.success("Login successful");
-        localStorage.setItem("token", res.data.token);
         navigate("/welcome");
       }
     } catch (error) {

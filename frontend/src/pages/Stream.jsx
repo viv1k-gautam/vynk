@@ -99,7 +99,7 @@ useEffect(() => {
 
 useEffect(() => {
   // If this room is created for screen sharing
-  if (url === "screen-share" || isScreenShare) {
+  if (isHost && (url === "screen-share" || isScreenShare)) {
     setIsScreenShare(true);
     navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
       .then((stream) => {
@@ -140,7 +140,7 @@ useEffect(() => {
     localStorage.removeItem("isHost");
     localStorage.removeItem("roomCode");
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/exit`, {
+      const res = await fetch(`${import.meta.env.API_URL}/exit`, {
         method: "POST",
         credentials: "include",
       });
@@ -163,9 +163,13 @@ useEffect(() => {
 
   const sendMessage = () => {
     if (message.trim() !== "") {
+      if (!user?.name) {
+        toast.error("Could not load your account name. Please log in again.");
+        return;
+      }
       const data = {
         room: roomCode,
-        author: user?.name ||"Gust",
+        author: user.name,
         message,
         time: new Date().toLocaleTimeString(),
       };

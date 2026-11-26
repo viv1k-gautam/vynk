@@ -4,7 +4,6 @@ const RoomCodeModel = require('../models/roomCode');
 
 const {hashedPassword} = require('../helpers/auth');
 const {comparePassword} = require('../helpers/auth');
-const {get} = require('mongoose')
 const jwt = require('jsonwebtoken');
 const {generateRoomCode} =require('../utils/codeGenerator')
 
@@ -31,7 +30,7 @@ try{
 };
 
   //check karo ki email diya hai ya nahi`
-  const exist =await User.findOne({email});
+  const exist = await User.findByEmail(email);
   if(exist) {
     return res.json({
       error: "User already exists"
@@ -68,7 +67,7 @@ const loginUser = async (req, res) => {
     const {email, password} = req.body;
 
     //check kro ki user exist krta hai ya nahi
-    const user = await User.findOne({email});
+    const user = await User.findByEmail(email);
     if(!user){
       return res.json({
         error: "User does not exist"
@@ -77,10 +76,10 @@ const loginUser = async (req, res) => {
     //check karo ki password match krta hai ya nahi
     const match = await comparePassword(password, user.password);
     if(match){
-      jwt.sign({email: user.email, id: user._id, name:user.name},process.env.JWT_SECRET, {},(err,token)=>{
+      jwt.sign({email: user.email, id: user.id, name:user.name},process.env.JWT_SECRET, {},(err,token)=>{
         if(err)
           throw err;
-          res.cookie('token', token).json(user)
+          res.cookie('token', token).json({ id: user.id, name: user.name, email: user.email })
         })
         }
         if(!match){
@@ -94,17 +93,19 @@ const loginUser = async (req, res) => {
       }
 
       }
-      const getProfile = async (req, res) => {
-        const {token}=req.cookies;
-        if(token){
-          jwt.verify(token, process.env.JWT_SECRET, (err, user)=>{
-            if(err)throw err;
-            res.json(user);
-          })
-        }else{
-          res.json(null)
-        }
-      }
+const getProfile = async (req, res) => {
+  const { token } = req.cookies;
+  if (!token) return res.status(401).json(null);
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    if (!user) return res.status(401).json(null);
+    return res.json(user);
+  } catch {
+    return res.status(401).json(null);
+  }
+};
 
     //logout endpoint
 const logoutUser = async (req, res) => {
@@ -154,7 +155,7 @@ const roomCodeget = async (req, res) => {
 
       // res.json({success:true,code});
 
-      const existingCode = await RoomCodeModel.findOne({code});
+      const existingCode = await RoomCodeModel.findByCode(code);
       if (!existingCode) {
         exists = false;
       } 
@@ -188,7 +189,7 @@ const exitRoom = async (req, res) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const userId = decoded.id;
 
-    await RoomCodeModel.deleteMany({ owner: userId });
+    await RoomCodeModel.deleteByOwner(userId);
     return res.status(200).json({ message: "Room deleted and exited" });
   } catch (error) {
     console.error("Exit room error:", error);
@@ -201,31 +202,45 @@ const exitRoom = async (req, res) => {
 
 const checkRoomCode =async(req,res) =>{
   try{
+    const token = req.cookies.token;
+    if (!token) return res.status(401).json({ error: 'Please log in to join a room' });
+
+    try {
+      jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ error: 'Your login has expired. Please log in again' });
+    }
+
     const{roomCode} =req.body;
 
     if(!roomCode){
       return res.status(400).json({error:"room code is req"});
 
     }
-    const room =await RoomCodeModel.findOne({code:roomCode});
+    const room = await RoomCodeModel.findByCode(roomCode);
 
     if(!room){
       return res.json({exists:false});
 
     }
       // 🔽 Extract videoId from URL
-    const url = new URL(room.url);
     let videoId = null;
-    if (url.hostname.includes('youtu.be')) {
-      videoId = url.pathname.slice(1);
-    } else if (url.hostname.includes('youtube.com')) {
-      videoId = url.searchParams.get('v');
+    if (room.url !== 'screen-share') {
+      const url = new URL(room.url);
+      if (url.hostname.includes('youtu.be')) {
+        videoId = url.pathname.slice(1);
+      } else if (url.hostname.includes('youtube.com')) {
+        videoId = url.searchParams.get('v');
+      }
     }
 
     return res.json({
       exists:true,
       room:{
-       videoId,  
+       name: room.name,
+       url: room.url,
+       videoId,
+       isScreenShare: room.url === 'screen-share',
       }});
   }
   catch(error){

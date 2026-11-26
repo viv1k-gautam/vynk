@@ -1,22 +1,19 @@
-const mongoose = require('mongoose');
-const { Schema } = mongoose;
+const pool = require('../db');
 
-const roomCodeSchema = new Schema({
-   name :String,
-   url :String,
-  code: { type: String,
-     required: true,
-      unique: true },
+const findByCode = async (code) => {
+  const { rows } = await pool.query('SELECT id, name, url, code, owner_id FROM room_codes WHERE code = $1', [code]);
+  return rows[0] || null;
+};
 
-owner: { type: mongoose.Schema.Types.ObjectId, 
-   ref: 'User', 
-   required: true },
+const create = async ({ name, url, code, owner }) => {
+  await pool.query(
+    'INSERT INTO room_codes (name, url, code, owner_id) VALUES ($1, $2, $3, $4)',
+    [name, url, code, owner]
+  );
+};
 
-  createdAt: { type: Date,
-     default: Date.now,
-      },
-});
+const deleteByOwner = async (owner) => {
+  await pool.query('DELETE FROM room_codes WHERE owner_id = $1', [owner]);
+};
 
-
-const RoomCodeModel = mongoose.model('RoomCode', roomCodeSchema);
-module.exports = RoomCodeModel;
+module.exports = { findByCode, create, deleteByOwner };
